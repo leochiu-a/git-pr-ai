@@ -39,12 +39,13 @@ Stop and tell the user why when:
 gh api "repos/$REPO/pulls/$N/files" --paginate | jq -s add > "$D/files.json"
 jq -r '.[] | "\(.status)\t\(.filename)\t+\(.additions)/-\(.deletions)\t\(if .patch then "" else "NO PATCH" end)"' "$D/files.json"
 
-# Existing review comments and conversation (people + bots) — avoid duplicates
+# Existing comments from people only (bots skipped) — avoid duplicates
 gh api "repos/$REPO/pulls/$N/comments" --paginate \
-  -q '.[] | "\(.user.login) \(.path):\(.line // .original_line) \(.body | split("\n")[0])"'
-gh pr view "$N" --repo "$REPO" --comments
+  -q '.[] | select(.user.type == "User") | "\(.user.login) \(.path):\(.line // .original_line) \(.body | split("\n")[0])"'
+gh api "repos/$REPO/issues/$N/comments" --paginate \
+  -q '.[] | select(.user.type == "User") | "\(.user.login) \(.body | split("\n")[0])"'
 
-# A file at the head commit (surrounding code, CLAUDE.md, AGENTS.md)
+# A file at the head commit (CLAUDE.md, AGENTS.md, or the one file that decides a finding)
 gh api "repos/$REPO/contents/PATH?ref=$SHA" -H "Accept: application/vnd.github.raw"
 ```
 

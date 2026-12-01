@@ -31,8 +31,8 @@ Stop and tell the user why when `state` is not `opened` or `draft` is true — u
 ## 3. Gather context
 
 - Author intent: `title` and `description` in `mr.json`.
-- Existing discussions (avoid duplicates): `glab api "/projects/$PROJECT_ID/merge_requests/$MR_IID/discussions?per_page=100"`.
-- Files at the head commit (surrounding code, `CLAUDE.md`, `AGENTS.md` at the root and in changed directories):
+- Existing discussions started by people, skipping bots (avoid duplicates): `glab api "/projects/$PROJECT_ID/merge_requests/$MR_IID/discussions?per_page=100"`.
+- Files at the head commit (`CLAUDE.md`, `AGENTS.md` at the root and in changed directories, or the one file that decides a finding):
   `glab api "/projects/$PROJECT_ID/repository/files/$(jq -rn --arg p PATH '$p|@uri')/raw?ref=$HEAD_SHA"`
 
 ```bash
