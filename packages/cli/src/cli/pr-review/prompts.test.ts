@@ -20,7 +20,7 @@ describe('pr-review prompts', () => {
 
     // Content that lives in the skill reference file, not hardcoded in prompts.ts
     expect(prompt).toContain('## GitHub Code Review')
-    expect(prompt).toContain('## JSON rules')
+    expect(prompt).toContain('## Staff pass')
   })
 
   it('injects PR context dynamically', () => {
@@ -36,7 +36,8 @@ describe('pr-review prompts', () => {
       providerName: 'GitHub',
     })
 
-    expect(prompt).toContain('If PR_AUTHOR equals CURRENT_USER')
-    expect(prompt).toContain('"event": "COMMENT"')
+    expect(prompt).toContain(
+      '`PR_AUTHOR` equals `CURRENT_USER` → always `COMMENT`',
+    )
   })
 })

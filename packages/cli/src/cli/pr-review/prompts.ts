@@ -47,6 +47,8 @@ export function buildReviewPrompt({
     join(referencesDir, `${providerKey}.md`),
     'utf-8',
   )
+  // The provider file only links to the guidelines, so the prompt has to carry them
+  const guidelines = readFileSync(join(referencesDir, 'guidelines.md'), 'utf-8')
 
   const prContext = `Review PR #${prDetails.number} and submit via ${providerName} API
 
@@ -56,6 +58,9 @@ Branch: ${prDetails.headBranch} → ${prDetails.baseBranch}`
   return `${prContext}
 
 ${instructions}
+## guidelines.md
+
+${guidelines}
 ${additionalContext ? `\n**User request:** ${additionalContext}\n` : ''}
 Execute now!`
 }

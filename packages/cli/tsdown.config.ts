@@ -60,6 +60,10 @@ export default defineConfig({
       to: 'dist/references/pr-review',
     },
     {
+      from: `${prReviewReferences}/guidelines.md`,
+      to: 'dist/references/pr-review',
+    },
+    {
       from: `${fixPrCommentsReferences}/workflow.md`,
       to: 'dist/references/fix-pr-comments',
     },
