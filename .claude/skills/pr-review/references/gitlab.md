@@ -49,6 +49,18 @@ awk '
 ' "$D/diff.patch" > "$D/commentable.txt"
 ```
 
+If you reviewed this MR before (see Re-review in the guidelines), your summary notes carry the reviewed commit:
+
+```bash
+glab api "/projects/$PROJECT_ID/merge_requests/$MR_IID/notes?per_page=100&sort=asc" |
+  jq -r --arg me "$CURRENT_USER" '.[] | select(.author.username == $me) | .body
+    | capture("<!-- pr-review:(?<sha>[0-9a-f]+) -->").sha' > "$D/reviewed.txt"
+LAST=$(tail -n 1 "$D/reviewed.txt")   # line count = rounds so far
+[ -n "$LAST" ] && glab api "/projects/$PROJECT_ID/repository/compare?from=$LAST&to=$HEAD_SHA&straight=true" > "$D/since.json"
+```
+
+The changes are in `.diffs[]`. Ignore files that are not in the MR diff; if the call fails or the branch was rebased, review the whole diff.
+
 ## 4. Review
 
 Find → verify → finalize per the guidelines. Suggestion blocks are GitHub-only in this skill; on GitLab show the fix in a normal code block.
@@ -75,7 +87,7 @@ Fix or move any `NOT IN DIFF` finding into `summary.md`.
 Summary note:
 
 ```bash
-jq -n --rawfile body "$D/summary.md" '{body: $body}' |
+jq -n --rawfile body "$D/summary.md" --arg sha "$HEAD_SHA" '{body: "\($body)\n\n<!-- pr-review:\($sha) -->"}' |
   curl -sf -X POST "https://$GITLAB_HOST/api/v4/projects/$PROJECT_ID/merge_requests/$MR_IID/notes" \
     -H "PRIVATE-TOKEN: $GITLAB_TOKEN" -H "Content-Type: application/json" -d @-
 ```
@@ -103,9 +115,10 @@ For a renamed file, set `old_path` to the old name. A `FAILED` comment → post 
 
 ## 7. Approve when there are no findings
 
-No findings at all → approve without asking. Never approve your own MR, and never approve when any finding was posted.
+No findings at all, and no earlier finding left unfixed → approve without asking. Never approve your own MR, and never approve when any finding was posted.
 
 ```bash
+# also skip when an earlier finding is still unfixed
 if [ ! -s "$D/comments/index.tsv" ] && [ "$MR_AUTHOR" != "$CURRENT_USER" ]; then
   glab mr approve "$MR_IID"
 fi

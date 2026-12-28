@@ -65,6 +65,18 @@ jq -r '.[] | select(.patch) | "### \(.filename)\n\(.patch)"' "$D/files.json" | a
 ' > "$D/commentable.txt"
 ```
 
+If you reviewed an earlier commit of this PR, also get what changed since then (see Re-review in the guidelines):
+
+```bash
+gh api "repos/$REPO/pulls/$N/reviews" --paginate \
+  -q ".[] | select(.user.login == \"$CURRENT_USER\") | .commit_id" > "$D/reviewed.txt"
+LAST=$(tail -n 1 "$D/reviewed.txt")   # line count = rounds so far
+[ -n "$LAST" ] && gh api "repos/$REPO/compare/$LAST...$SHA" \
+  -q '"status: \(.status)", (.files[] | "### \(.filename)\n\(.patch // "NO PATCH")")' > "$D/since.patch"
+```
+
+If `status` is not `ahead` (force push or rebase) or the call fails, review the whole diff. Ignore files that are not in `files.json`.
+
 ## 4. Review
 
 Read the patches in `files.json`, then find → verify → finalize per the guidelines.
@@ -101,8 +113,8 @@ Fix or move any `NOT IN DIFF` finding into `summary.md` before submitting.
 
 ## 6. Pick the event
 
-- No findings (index.tsv empty) → `APPROVE`, without asking.
-- Any finding → `COMMENT`.
+- No findings (index.tsv empty and no earlier finding left unfixed) → `APPROVE`, without asking.
+- Any finding, including an unfixed earlier one → `COMMENT`.
 - `PR_AUTHOR` equals `CURRENT_USER` → always `COMMENT`. Never approve your own PR.
 
 ## 7. Submit
